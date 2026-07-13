@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>แผนเกษียณ — Retirement Planner</title>
+<meta name="description" content="วางแผนเกษียณ interactive คำนวณ year-by-year เพิ่ม/ลบ/เรียงหมวดได้ทุกอย่าง">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#05070b;--s1:#090c12;--s2:#0d1018;--s3:#11151d;
+  --b1:#141c28;--b2:#1a2438;
+  --accent:#3d7eff;--green:#1fd98c;--yellow:#f5c218;
+  --red:#f0524c;--purple:#9d78f8;--teal:#0fd4bc;
+  --orange:#ff8c42;--crypto:#f7931a;--pink:#e879a0;
+  --text:#dde8f5;--t2:#5a7899;--t3:#253545;
+  --mono:'JetBrains Mono',monospace;--sans:'Sora',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;padding:1.75rem 1rem 6rem}
+.wrap{max-width:1160px;margin:0 auto;display:flex;flex-direction:column;gap:1.25rem}
+/* TOPBAR */
+.topbar{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.topbar h1{font-size:1.45rem;font-weight:700;letter-spacing:-0.03em}
+.topbar .sub{font-size:.72rem;color:var(--t2);margin-top:.2rem;font-family:var(--mono)}
+.topbar-right{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.save-dot-wrap{display:flex;align-items:center;gap:.35rem;font-family:var(--mono);font-size:.62rem;color:var(--t3)}
+.save-dot{width:5px;height:5px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:.4rem;font-family:var(--sans);font-size:.72rem;font-weight:600;padding:.38rem .8rem;border-radius:6px;cursor:pointer;border:1px solid;transition:all .15s;white-space:nowrap}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}.btn-primary:hover{background:#2d6de8}
+.btn-outline{background:transparent;border-color:var(--b2);color:var(--t2)}.btn-outline:hover{border-color:var(--accent);color:var(--accent)}
+.btn-ghost{background:transparent;border-color:transparent;color:var(--t2)}.btn-ghost:hover{color:var(--text)}
+.btn-danger{background:rgba(240,82,76,.1);border-color:rgba(240,82,76,.3);color:var(--red)}.btn-danger:hover{background:rgba(240,82,76,.2)}
+.btn-sm{font-size:.63rem;padding:.22rem .55rem}
+.btn-add{display:flex;align-items:center;justify-content:center;gap:.5rem;width:100%;padding:.6rem;background:transparent;border:1.5px dashed var(--b2);border-radius:8px;color:var(--t2);font-size:.75rem;font-family:var(--sans);font-weight:500;cursor:pointer;transition:all .15s}
+.btn-add:hover{border-color:var(--accent);color:var(--accent);background:rgba(61,126,255,.04)}
+/* SUMMARY */
+.summary{display:grid;grid-template-columns:repeat(6,1fr);gap:.6rem}
+@media(max-width:860px){.summary{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:500px){.summary{grid-template-columns:repeat(2,1fr)}}
+.sc{background:var(--s2);border:1px solid var(--b1);border-radius:9px;padding:.8rem 1rem;position:relative;overflow:hidden}
+.stop{position:absolute;top:0;left:0;right:0;height:2px;border-radius:9px 9px 0 0}
+.sl{font-size:.58rem;text-transform:uppercase;letter-spacing:.1em;color:var(--t3);margin-bottom:.3rem}
+.sv{font-family:var(--mono);font-size:1.05rem;font-weight:700}
+.sn{font-size:.62rem;color:var(--t2);margin-top:.15rem}
+/* LAYOUT */
+.cols{display:grid;grid-template-columns:1fr 355px;gap:1rem;align-items:start}
+@media(max-width:980px){.cols{grid-template-columns:1fr}}
+/* PANEL */
+.panel{background:var(--s2);border:1px solid var(--b1);border-radius:11px;overflow:hidden;transition:border-color .2s}
+.panel:hover{border-color:var(--b2)}
+.ph{padding:.72rem 1rem;border-bottom:1px solid var(--b1);display:flex;align-items:center;gap:.45rem}
+.ph-icon{font-size:.95rem;flex-shrink:0;cursor:text}
+.ph-title-wrap{flex:1;min-width:0;display:flex;align-items:center;gap:.4rem}
+.ph-name{font-size:.78rem;font-weight:600;background:none;border:none;outline:none;color:var(--text);font-family:var(--sans);width:100%;min-width:0}
+.ph-name:focus{color:var(--accent)}
+.ph-icon-input{font-size:1rem;background:none;border:none;outline:none;color:var(--text);font-family:var(--sans);width:2rem;text-align:center;flex-shrink:0;cursor:text}
+.ph-val{font-family:var(--mono);font-size:.78rem;font-weight:600;flex-shrink:0}
+.ph-actions{display:flex;gap:.2rem;flex-shrink:0}
+.pb{padding:.85rem 1rem;display:flex;flex-direction:column;gap:.7rem}
+/* GLOBAL panel - no drag, no delete */
+.panel-global .ph-actions{display:none}
+/* TYPE BADGE */
+.type-badge{font-family:var(--mono);font-size:.57rem;font-weight:600;padding:.1rem .38rem;border-radius:3px;flex-shrink:0}
+.tb-invest{background:rgba(31,217,140,.1);color:var(--green);border:1px solid rgba(31,217,140,.2)}
+.tb-passive{background:rgba(15,212,188,.1);color:var(--teal);border:1px solid rgba(15,212,188,.2)}
+.tb-debt{background:rgba(240,82,76,.1);color:var(--red);border:1px solid rgba(240,82,76,.2)}
+.tb-pvd{background:rgba(61,126,255,.1);color:var(--accent);border:1px solid rgba(61,126,255,.2)}
+.tb-crypto{background:rgba(247,147,26,.1);color:var(--crypto);border:1px solid rgba(247,147,26,.2)}
+/* GRIDS */
+.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:.42rem}
+.fg3{display:grid;grid-template-columns:repeat(3,1fr);gap:.42rem}
+.fg2{display:grid;grid-template-columns:repeat(2,1fr);gap:.42rem}
+/* FIELD */
+.f{display:flex;flex-direction:column;gap:.16rem}
+.f label{font-size:.57rem;text-transform:uppercase;letter-spacing:.08em;color:var(--t3)}
+.fi{display:flex;align-items:center;gap:.3rem;background:var(--s1);border:1px solid var(--b1);border-radius:5px;padding:.26rem .52rem;transition:border-color .15s}
+.fi:focus-within{border-color:var(--accent)}
+.fp{font-family:var(--mono);font-size:.66rem;color:var(--t3);flex-shrink:0}
+.fi input,.fi select{background:none;border:none;outline:none;color:var(--text);font-family:var(--mono);font-size:.74rem;width:100%;min-width:0}
+.fi input::-webkit-inner-spin-button{-webkit-appearance:none}
+/* INFOBOX */
+.ib{font-size:.67rem;color:var(--t2);border-radius:6px;padding:.45rem .7rem;line-height:1.65}
+.ib b{color:var(--text)}
+/* DRAG */
+.panel[draggable="true"]{cursor:grab}
+.panel[draggable="true"]:active{cursor:grabbing}
+.panel.drag-over{border-color:var(--accent);background:rgba(61,126,255,.04)}
+.drag-handle{color:var(--t3);font-size:.85rem;cursor:grab;padding:0 .1rem;flex-shrink:0;user-select:none}
+.drag-handle:hover{color:var(--t2)}
+/* WATERFALL */
+.wf{display:flex;flex-direction:column;gap:.4rem;padding:.65rem 1rem .85rem}
+.wr{display:flex;align-items:center;gap:.5rem}
+.wn{font-size:.67rem;color:var(--t2);width:148px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wt{flex:1;height:15px;background:var(--s1);border-radius:3px;overflow:hidden}
+.wb{height:100%;border-radius:3px;display:flex;align-items:center;padding-left:5px;transition:width .5s cubic-bezier(.16,1,.3,1)}
+.wb span{font-family:var(--mono);font-size:.59rem;font-weight:600;white-space:nowrap;color:rgba(0,0,0,.8)}
+.wv{font-family:var(--mono);font-size:.66rem;width:60px;text-align:right;flex-shrink:0}
+.wdiv{border:none;border-top:1px solid var(--b1);margin:.22rem 0}
+/* GAP */
+.gv{padding:.8rem 1rem}
+.glbl{font-size:.59rem;text-transform:uppercase;letter-spacing:.09em;color:var(--t3);margin-bottom:.45rem}
+.gtrack{height:25px;background:var(--s1);border-radius:5px;overflow:hidden;position:relative;display:flex}
+.gfill{height:100%;border-radius:5px;display:flex;align-items:center;padding:0 8px;transition:width .55s cubic-bezier(.16,1,.3,1)}
+.gfill span{font-family:var(--mono);font-size:.68rem;font-weight:600;white-space:nowrap}
+.gtl{position:absolute;top:0;bottom:0;width:1px;background:rgba(255,255,255,.25)}
+.gnums{display:flex;justify-content:space-between;margin-top:.38rem;font-family:var(--mono);font-size:.63rem;color:var(--t2)}
+/* CHART */
+.carea{padding:.9rem 1rem .35rem}
+canvas{width:100%!important;display:block}
+.cleg{display:flex;gap:.65rem;flex-wrap:wrap;padding:.35rem 1rem .75rem}
+.li{display:flex;align-items:center;gap:.32rem;font-size:.63rem;color:var(--t2)}
+.ld{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+/* TIMELINE */
+.tl{padding:.55rem 1rem .85rem;display:flex;flex-direction:column;gap:.42rem}
+.ti{display:flex;gap:.6rem;align-items:flex-start;font-size:.7rem}
+.td{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.tt{color:var(--t2);line-height:1.55}.tt b{color:var(--text)}
+/* BADGES */
+.badge{display:inline-flex;align-items:center;font-family:var(--mono);font-size:.61rem;font-weight:700;padding:.16rem .48rem;border-radius:4px}
+.bg-b{background:rgba(31,217,140,.12);color:var(--green);border:1px solid rgba(31,217,140,.2)}
+.br-b{background:rgba(240,82,76,.12);color:var(--red);border:1px solid rgba(240,82,76,.2)}
+/* SECTION */
+.sec-label{font-size:.59rem;text-transform:uppercase;letter-spacing:.12em;color:var(--t3);font-weight:600;display:flex;align-items:center;gap:.6rem}
+.sec-label::after{content:'';flex:1;height:1px;background:var(--b1)}
+/* MODAL */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(5px);z-index:100;display:flex;align-items:center;justify-content:center;padding:1rem;opacity:0;pointer-events:none;transition:opacity .2s}
+.modal-bg.open{opacity:1;pointer-events:all}
+.modal{background:var(--s2);border:1px solid var(--b2);border-radius:14px;width:100%;max-width:500px;max-height:88vh;overflow-y:auto;display:flex;flex-direction:column}
+.modal-hdr{padding:1rem 1.2rem .85rem;border-bottom:1px solid var(--b1);display:flex;align-items:center;justify-content:space-between}
+.modal-hdr h2{font-size:.9rem;font-weight:700}
+.modal-close{background:none;border:none;color:var(--t2);font-size:1.2rem;cursor:pointer;line-height:1}
+.modal-close:hover{color:var(--text)}
+.modal-body{padding:1rem 1.2rem;display:flex;flex-direction:column;gap:.9rem}
+.modal-footer{padding:.85rem 1.2rem;border-top:1px solid var(--b1);display:flex;gap:.45rem;justify-content:flex-end}
+/* TPL CARDS */
+.tpl-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:.5rem}
+.tpl-card{background:var(--s3);border:1.5px solid var(--b1);border-radius:8px;padding:.7rem .85rem;cursor:pointer;transition:all .15s}
+.tpl-card:hover,.tpl-card.selected{border-color:var(--accent);background:rgba(61,126,255,.06)}
+.tpl-icon{font-size:1rem;margin-bottom:.25rem}
+.tpl-name{font-size:.76rem;font-weight:600;margin-bottom:.12rem}
+.tpl-desc{font-size:.62rem;color:var(--t2);line-height:1.4}
+/* TYPE SELECTOR */
+.type-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}
+/* TOAST */
+#toast{position:fixed;bottom:1.5rem;right:1.5rem;background:var(--s2);border:1px solid var(--green);border-radius:8px;padding:.55rem .95rem;font-size:.7rem;color:var(--green);font-family:var(--mono);opacity:0;transform:translateY(8px);transition:all .25s;pointer-events:none;z-index:999}
+#toast.show{opacity:1;transform:translateY(0)}
+/* PRINT */
+@media print{
+  body{background:#fff!important;color:#111!important;padding:.5rem}
+  .topbar-right,.ph-actions,.drag-handle,.btn-add,.modal-bg{display:none!important}
+  .panel{border:1px solid #ddd!important;background:#fafafa!important;break-inside:avoid;margin-bottom:.6rem}
+  .ph{background:#f5f5f5!important;border-color:#eee!important}
+  .cols{grid-template-columns:1fr!important}
+  .summary{grid-template-columns:repeat(3,1fr)!important}
+  :root{--s1:#f0f0f0;--s2:#fafafa;--b1:#ddd;--bg:#fff;--text:#111;--t2:#555;--t3:#888}
+  .wb,.gfill{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div>
+    <h1>แผนเกษียณ</h1>
+    <div class="sub">ปรับชื่อ · ไอคอน · สี · เรียงลำดับ · เพิ่ม/ลบหมวดได้ทุกอย่าง</div>
+  </div>
+  <div class="topbar-right">
+    <div class="save-dot-wrap"><div class="save-dot"></div>บันทึกอัตโนมัติ</div>
+    <button class="btn btn-ghost btn-sm" onclick="resetAll()">↺ รีเซ็ต</button>
+    <button class="btn btn-outline btn-sm" onclick="exportPDF()">⬇ PDF</button>
+  </div>
+</div>
+
+<!-- SUMMARY -->
+<div class="summary" id="SUM"></div>
+
+<!-- MAIN COLS -->
+<div class="cols">
+
+<!-- LEFT: all panels dynamically rendered -->
+<div class="lstack" id="panels-col" style="display:flex;flex-direction:column;gap:.9rem"></div>
+
+<!-- DYNAMIC ADD BUTTON (appended after panels) -->
+<script>
+document.addEventListener('DOMContentLoaded',()=>{
+  const col=document.getElementById('panels-col');
+  const addBtn=document.createElement('button');
+  addBtn.className='btn-add';
+  addBtn.innerHTML='＋ เพิ่มหมวดใหม่';
+  addBtn.onclick=openAddModal;
+  col.after(addBtn);
+});
+</script>
+
+<!-- RIGHT -->
+<div style="display:flex;flex-direction:column;gap:.9rem">
+  <div class="panel">
+    <div class="ph"><div class="ph-icon">📊</div><div class="ph-title-wrap" style="flex:1"><span style="font-size:.68rem;text-transform:uppercase;letter-spacing:.09em;color:var(--t2);font-weight:600">พอร์ต ณ เกษียณ</span></div></div>
+    <div class="wf" id="WF"></div>
+  </div>
+  <div class="panel">
+    <div class="ph"><div class="ph-icon">🎯</div><div class="ph-title-wrap" style="flex:1"><span style="font-size:.68rem;text-transform:uppercase;letter-spacing:.09em;color:var(--t2);font-weight:600">Gap Analysis</span></div></div>
+    <div class="gv" id="GV"></div>
+  </div>
+  <div class="panel">
+    <div class="ph"><div class="ph-icon">₿</div><div class="ph-title-wrap" style="flex:1"><span style="font-size:.68rem;text-transform:uppercase;letter-spacing:.09em;color:var(--t2);font-weight:600">คริปโต ณ ปัจจุบัน</span></div></div>
+    <div class="wf" id="CWF"></div>
+  </div>
+  <div class="panel">
+    <div class="ph"><div class="ph-icon">📈</div><div class="ph-title-wrap" style="flex:1"><span style="font-size:.68rem;text-transform:uppercase;letter-spacing:.09em;color:var(--t2);font-weight:600">กราฟการเติบโต</span></div></div>
+    <div class="carea"><canvas id="CH" height="220"></canvas></div>
+    <div class="cleg" id="CL"></div>
+  </div>
+  <div class="panel">
+    <div class="ph"><div class="ph-icon">📅</div><div class="ph-title-wrap" style="flex:1"><span style="font-size:.68rem;text-transform:uppercase;letter-spacing:.09em;color:var(--t2);font-weight:600">Timeline สำคัญ</span></div></div>
+    <div class="tl" id="TL"></div>
+  </div>
+</div>
+
+</div><!-- /cols -->
+</div><!-- /wrap -->
+
+<!-- ADD MODAL -->
+<div class="modal-bg" id="modal" onclick="if(event.target===this)closeModal()">
+<div class="modal" onclick="event.stopPropagation()">
+  <div class="modal-hdr">
+    <h2 id="modal-title">เพิ่มหมวดใหม่</h2>
+    <button class="modal-close" onclick="closeModal()">✕</button>
+  </div>
+  <div class="modal-body">
+    <!-- step 1: type -->
+    <div id="step-type">
+      <div style="font-size:.72rem;color:var(--t2);margin-bottom:.6rem">เลือกประเภทหมวด</div>
+      <div class="type-grid">
+        <div class="tpl-card" data-type="invest" onclick="selectType('invest')">
+          <div class="tpl-icon">📈</div>
+          <div class="tpl-name">เงินออม / ลงทุน</div>
+          <div class="tpl-desc">มีต้นทุน + ผลตอบแทน + ออมรายเดือน</div>
+        </div>
+        <div class="tpl-card" data-type="passive" onclick="selectType('passive')">
+          <div class="tpl-icon">🏘️</div>
+          <div class="tpl-name">รายได้ Passive</div>
+          <div class="tpl-desc">cash flow รายเดือน ไม่มีต้นทุน</div>
+        </div>
+        <div class="tpl-card" data-type="debt" onclick="selectType('debt')">
+          <div class="tpl-icon">📉</div>
+          <div class="tpl-name">หนี้ / ภาระ</div>
+          <div class="tpl-desc">ยอดหนี้ + ดอกเบี้ย ลดพอร์ตรวม</div>
+        </div>
+      </div>
+    </div>
+    <!-- step 2: template -->
+    <div id="step-tpl" style="display:none">
+      <div style="font-size:.72rem;color:var(--t2);margin-bottom:.6rem">เลือก Template</div>
+      <div class="tpl-grid" id="tpl-grid"></div>
+    </div>
+    <!-- step 3: form -->
+    <div id="step-form" style="display:none">
+      <div class="fg2" style="margin-bottom:.6rem">
+        <div class="f"><label>ชื่อหมวด</label><div class="fi"><input type="text" id="f-name" placeholder="เช่น หุ้น US" oninput="rc()"></div></div>
+        <div class="f"><label>ไอคอน</label><div class="fi"><input type="text" id="f-icon" placeholder="📌" maxlength="4" style="font-size:1rem"></div></div>
+      </div>
+      <!-- invest fields -->
+      <div id="ff-invest" style="display:none"><div class="fg">
+        <div class="f"><label>ยอดต้นทุนปัจจุบัน</label><div class="fi"><div class="fp">฿</div><input type="number" id="ff-bal" step="10000"></div></div>
+        <div class="f"><label>Return %/ปี</label><div class="fi"><input type="number" id="ff-ret" step="0.25"></div></div>
+        <div class="f"><label>ออมเพิ่ม/เดือน</label><div class="fi"><div class="fp">฿</div><input type="number" id="ff-mo" step="500"></div></div>
+        <div class="f"><label>เริ่มออมอายุ (0=ทันที)</label><div class="fi"><input type="number" id="ff-startAge" step="1"></div></div>
+        <div class="f"><label>หยุดออมอายุ (0=เกษียณ)</label><div class="fi"><input type="number" id="ff-endAge" step="1"></div></div>
+      </div></div>
+      <!-- passive fields -->
+      <div id="ff-passive" style="display:none"><div class="fg3">
+        <div class="f"><label>รายได้/เดือน</label><div class="fi"><div class="fp">฿</div><input type="number" id="ff-gross" step="500"></div></div>
+        <div class="f"><label>ค่าใช้จ่าย/เดือน</label><div class="fi"><div class="fp">฿</div><input type="number" id="ff-cost" step="100"></div></div>
+        <div class="f"><label>% ว่าง/ปี</label><div class="fi"><input type="number" id="ff-vac" step="1" max="100"></div></div>
+        <div class="f"><label>บันทึกลงออมหลังหนี้หมด</label><div class="fi"><select id="ff-saveAfterDebt"><option value="0">❌ ไม่</option><option value="1">✅ ใช่</option></select></div></div>
+        <div class="f"><label>ผูกกับหนี้ (id)</label><div class="fi"><input type="number" id="ff-linkedDebtId" value="0" step="1"></div></div>
+      </div></div>
+      <!-- debt fields -->
+      <div id="ff-debt" style="display:none"><div class="fg3">
+        <div class="f"><label>ยอดหนี้คงเหลือ</label><div class="fi"><div class="fp">฿</div><input type="number" id="ff-bal2" step="10000"></div></div>
+        <div class="f"><label>ดอกเบี้ย %/ปี</label><div class="fi"><input type="number" id="ff-intRate" step="0.5"></div></div>
+        <div class="f"><label>จ่าย/เดือน</label><div class="fi"><div class="fp">฿</div><input type="number" id="ff-moPay" step="500"></div></div>
+      </div></div>
+    </div>
+  </div>
+  <div class="modal-footer">
+    <button class="btn btn-ghost" id="btn-back" onclick="modalBack()" style="display:none">← ย้อนกลับ</button>
+    <button class="btn btn-ghost" onclick="closeModal()">ยกเลิก</button>
+    <button class="btn btn-primary" id="btn-next" onclick="modalNext()">ถัดไป →</button>
+  </div>
+</div>
+</div>
+
+<div id="toast"></div>
+<script>
+// ═══════════════════════════════════════════════════════════
+// STATE & CONSTANTS
+// ═══════════════════════════════════════════════════════════
+const LS_KEY = 'retplan_v6';
+let panels = [];   // all panels, ordered
+let nextId  = 100;
+let CI      = null;
+let saveTmr = null;
+let dragSrc  = null;
+
+const PALETTE = ['#3d7eff','#9d78f8','#0fd4bc','#f5c218','#ff8c42','#5a7899',
+                 '#f7931a','#e879a0','#34d399','#60a5fa','#fbbf24','#f87171',
+                 '#2dd4bf','#fb923c','#818cf8','#4ade80','#a78bfa','#38bdf8'];
+
+// TYPE META
+const TYPE_META = {
+  global:  {label:'ทั่วไป',   badge:''},
+  pvd:     {label:'PVD',      badge:'tb-pvd'},
+  coop:    {label:'สหกรณ์',   badge:'tb-invest'},
+  invest:  {label:'ลงทุน',   badge:'tb-invest'},
+  passive: {label:'Passive',  badge:'tb-passive'},
+  debt:    {label:'หนี้',     badge:'tb-debt'},
+  ul:      {label:'ประกัน',   badge:'tb-invest'},
+  crypto:  {label:'Crypto',   badge:'tb-crypto'},
+};
+
+// DEFAULT PANELS DATA
+const DEFAULTS = [
+  {id:1, type:'global', icon:'⚙️', name:'ตั้งค่าทั่วไป',  color:'#5a7899', deletable:false,
+   fields:{age:34,ret:60,life:85,exp:40000,inf:3.5,pr:4}},
+  {id:2, type:'pvd',    icon:'🏛️', name:'PVD',             color:'#3d7eff', deletable:true,
+   fields:{bal:1180000,sal:67200,salCap:110000,salGrow:7.5,ee:15,er:10,ret:5.5}},
+  {id:3, type:'coop',   icon:'🏦', name:'หุ้นสหกรณ์ + S&P 500', color:'#9d78f8', deletable:true,
+   fields:{bal:655870,cap:4000000,mo40u:5000,mo40p:7000,ret:6,sp5ret:8}},
+  {id:4, type:'invest', icon:'📈', name:'หุ้นปันผลไทย',   color:'#0fd4bc', deletable:true,
+   fields:{bal:1300000,ret:5.5,mo:0,startAge:0,endAge:0}},
+  {id:5, type:'invest', icon:'💰', name:'เงินฝากสหกรณ์',  color:'#f5c218', deletable:true,
+   fields:{bal:813000,ret:2.9,mo:6000,startAge:0,endAge:0}},
+  {id:6, type:'passive',icon:'🏢', name:'คอนโดให้เช่า',   color:'#ff8c42', deletable:true,
+   fields:{gross:6000,cost:1000,vac:0,saveAfterDebt:1,linkedDebtId:7}},
+  {id:7, type:'debt',   icon:'📋', name:'หนี้แม่',          color:'#f0524c', deletable:true,
+   fields:{bal:830000,intRate:0,moPay:3000}},
+  {id:8, type:'ul',     icon:'🛡️', name:'Unit Linked',      color:'#5a7899', deletable:true,
+   fields:{mo:2000,years:16,ret:2.5}},
+  {id:9, type:'crypto', icon:'₿',  name:'คริปโต',           color:'#f7931a', deletable:true,
+   fields:{btc:0.049,btcP:64000,eth:0.9,ethP:1864,bnb:3,bnbP:587,sol:8.3,solP:78,fx:31.06,grow:0}},
+];
+
+// TEMPLATES for "add panel"
+const TEMPLATES = {
+  invest:[
+    {id:'blank',    icon:'✏️', name:'กรอกเอง',        desc:'กำหนดเองทุกอย่าง',         fields:{bal:0,ret:5,mo:0,startAge:0,endAge:0}},
+    {id:'stock-th', icon:'📊', name:'หุ้นไทย (SET)',  desc:'หุ้นรายตัว / กองทุนรวม',  fields:{bal:500000,ret:7,mo:5000,startAge:0,endAge:0}},
+    {id:'stock-us', icon:'🌍', name:'หุ้น US / ETF',  desc:'S&P 500, NASDAQ ETF',       fields:{bal:200000,ret:9,mo:3000,startAge:0,endAge:0}},
+    {id:'bond',     icon:'📜', name:'พันธบัตร',        desc:'ตราสารหนี้ ความเสี่ยงต่ำ', fields:{bal:500000,ret:3.5,mo:0,startAge:0,endAge:0}},
+    {id:'ssf',      icon:'🇹🇭', name:'SSF / RMF',      desc:'ลดหย่อนภาษี',              fields:{bal:100000,ret:6,mo:5000,startAge:0,endAge:0}},
+    {id:'gold',     icon:'🥇', name:'ทองคำ',           desc:'Gold / DCA ทอง',           fields:{bal:200000,ret:8,mo:2000,startAge:0,endAge:0}},
+    {id:'fd',       icon:'🏦', name:'เงินฝากประจำ',   desc:'Fixed deposit',             fields:{bal:300000,ret:2.5,mo:5000,startAge:0,endAge:0}},
+    {id:'land',     icon:'🏘️', name:'อสังหาริมทรัพย์',desc:'ที่ดิน / บ้าน',            fields:{bal:2000000,ret:5,mo:0,startAge:0,endAge:0}},
+  ],
+  passive:[
+    {id:'blank',    icon:'✏️', name:'กรอกเอง',        desc:'กำหนดเองทุกอย่าง',   fields:{gross:0,cost:0,vac:0,saveAfterDebt:0,linkedDebtId:0}},
+    {id:'condo',    icon:'🏢', name:'คอนโดให้เช่า',   desc:'รายได้ค่าเช่ารายเดือน', fields:{gross:8000,cost:1500,vac:8,saveAfterDebt:0,linkedDebtId:0}},
+    {id:'house',    icon:'🏠', name:'บ้านให้เช่า',    desc:'รายได้ค่าเช่าบ้าน',    fields:{gross:12000,cost:2000,vac:5,saveAfterDebt:0,linkedDebtId:0}},
+    {id:'div',      icon:'💵', name:'ปันผลหุ้น',      desc:'Dividend income',       fields:{gross:5000,cost:0,vac:0,saveAfterDebt:0,linkedDebtId:0}},
+    {id:'side',     icon:'💻', name:'Side Hustle',    desc:'Freelance / content',   fields:{gross:15000,cost:500,vac:10,saveAfterDebt:0,linkedDebtId:0}},
+  ],
+  debt:[
+    {id:'blank',    icon:'✏️', name:'กรอกเอง',        desc:'กำหนดเองทุกอย่าง', fields:{bal:0,intRate:0,moPay:0}},
+    {id:'home',     icon:'🏠', name:'สินเชื่อบ้าน',  desc:'Home loan / mortgage', fields:{bal:3000000,intRate:3.5,moPay:15000}},
+    {id:'car',      icon:'🚗', name:'สินเชื่อรถ',    desc:'Car loan',             fields:{bal:400000,intRate:4,moPay:8000}},
+    {id:'personal', icon:'💳', name:'สินเชื่อส่วนบุคคล',desc:'Personal loan',    fields:{bal:200000,intRate:12,moPay:8000}},
+    {id:'student',  icon:'🎓', name:'กยศ.',            desc:'Student loan',        fields:{bal:150000,intRate:1,moPay:2500}},
+  ],
+};
+
+// ═══════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════
+function initPanels(data){
+  panels = data ? JSON.parse(JSON.stringify(data)) : JSON.parse(JSON.stringify(DEFAULTS));
+  nextId = Math.max(...panels.map(p=>p.id)) + 1;
+}
+
+// ═══════════════════════════════════════════════════════════
+// RENDER PANELS (left column)
+// ═══════════════════════════════════════════════════════════
+function renderAll(){
+  const container = document.getElementById('panels-col');
+  container.innerHTML = panels.map(p => renderPanel(p)).join('');
+  attachDragEvents();
+}
+
+function renderPanel(p){
+  const meta = TYPE_META[p.type] || {};
+  const isDeletable = p.deletable !== false;
+  const isGlobal = p.type === 'global';
+  const badge = meta.badge ? `<span class="type-badge ${meta.badge}">${meta.label}</span>` : '';
+
+  return `<div class="panel${isGlobal?' panel-global':''}" id="pan-${p.id}" draggable="${!isGlobal}" 
+    ondragstart="dragStart(event,${p.id})" ondragover="dragOver(event,${p.id})" 
+    ondragleave="dragLeave(event,${p.id})" ondrop="dragDrop(event,${p.id})">
+    <div class="ph">
+      ${!isGlobal ? '<span class="drag-handle" title="ลากเพื่อเรียงลำดับ">⠿</span>' : ''}
+      <input class="ph-icon-input" value="${p.icon}" maxlength="4" 
+        oninput="updatePanelMeta(${p.id},'icon',this.value)" title="แก้ไขไอคอน">
+      <div class="ph-title-wrap">
+        <input class="ph-name" value="${p.name}" 
+          oninput="updatePanelMeta(${p.id},'name',this.value)" title="แก้ไขชื่อ">
+        ${badge}
+      </div>
+      <div class="ph-val" id="pv-${p.id}" style="color:${p.color}">—</div>
+      <div class="ph-actions">
+        <input type="color" value="${p.color}" title="เปลี่ยนสี"
+          style="width:18px;height:18px;border:none;border-radius:3px;cursor:pointer;background:none;padding:0"
+          oninput="updatePanelMeta(${p.id},'color',this.value)">
+        ${isDeletable ? `<button class="btn btn-danger btn-sm" onclick="deletePanel(${p.id})" title="ลบหมวด">✕</button>` : ''}
+      </div>
+    </div>
+    <div class="pb">${renderPanelBody(p)}</div>
+  </div>`;
+}
+
+function renderPanelBody(p){
+  const id = p.id, f = p.fields;
+  const fi = (key,label,prefix='',step=1,extra='') =>
+    `<div class="f"><label>${label}</label><div class="fi">${prefix?`<div class="fp">${prefix}</div>`:''}
+    <input type="number" value="${f[key]??0}" step="${step}" ${extra}
+      oninput="updateField(${id},'${key}',this.value)"></div></div>`;
+
+  if(p.type==='global') return `<div class="fg">
+    ${fi('age','อายุปัจจุบัน','',1)}${fi('ret','อายุเกษียณ','',1)}${fi('life','อายุขัย','',1)}
+    ${fi('exp','ค่าใช้จ่าย/เดือน','฿',1000)}${fi('inf','เงินเฟ้อ %/ปี','',0.25)}${fi('pr','Return หลังเกษียณ %','',0.25)}
+  </div>`;
+
+  if(p.type==='pvd') return `<div class="fg">
+    ${fi('bal','ยอดปัจจุบัน','฿',10000)}${fi('sal','เงินเดือนตอนนี้','฿',1000)}
+    ${fi('salCap','เพดานเงินเดือน','฿',1000)}${fi('salGrow','เงินเดือนขึ้น %/ปี','',0.25)}
+    ${fi('ee','พนักงานสมทบ %','',1)}${fi('er','นายจ้างสมทบ %','',1)}${fi('ret','Return กองทุน %/ปี','',0.25)}
+  </div>`;
+
+  if(p.type==='coop') return `<div class="fg">
+    ${fi('bal','ยอดปัจจุบัน','฿',10000)}${fi('cap','Cap สูงสุด','฿',100000)}
+    ${fi('mo40u','ส่ง/เดือน อายุ <40','฿',500)}${fi('mo40p','ส่ง/เดือน อายุ ≥40','฿',500)}
+    ${fi('ret','Return สหกรณ์ %','',0.25)}${fi('sp5ret','S&P500 return %','',0.25)}
+  </div><div class="ib" id="ib-${id}" style="background:rgba(157,120,248,.05);border:1px solid rgba(157,120,248,.15);margin-top:.1rem"></div>`;
+
+  if(p.type==='invest') return `<div class="fg">
+    ${fi('bal','ยอดปัจจุบัน','฿',10000)}${fi('ret','Return %/ปี','',0.25)}
+    ${fi('mo','ออมเพิ่ม/เดือน','฿',500)}${fi('startAge','เริ่มออมอายุ (0=ทันที)','',1)}${fi('endAge','หยุดออมอายุ (0=เกษียณ)','',1)}
+  </div>`;
+
+  if(p.type==='passive'){
+    const debtPanels = panels.filter(x=>x.type==='debt');
+    const debtOpts = `<option value="0">— ไม่ผูก —</option>` +
+      debtPanels.map(d=>`<option value="${d.id}" ${f.linkedDebtId==d.id?'selected':''}>${d.icon} ${d.name}</option>`).join('');
+    return `<div class="fg">
+      ${fi('gross','รายได้/เดือน','฿',500)}${fi('cost','ค่าใช้จ่าย/เดือน','฿',100)}${fi('vac','% ว่าง/ปี','',1,'max="100"')}
+      <div class="f"><label>หลังหนี้หมดเข้าออม</label><div class="fi"><select onchange="updateField(${id},'saveAfterDebt',this.value)">
+        <option value="1" ${f.saveAfterDebt?'selected':''}>✅ ใช่</option>
+        <option value="0" ${!f.saveAfterDebt?'selected':''}>❌ ไม่</option>
+      </select></div></div>
+      <div class="f"><label>ผูกกับหนี้</label><div class="fi"><select onchange="updateField(${id},'linkedDebtId',this.value)">${debtOpts}</select></div></div>
+    </div><div class="ib" id="ib-${id}" style="background:rgba(255,140,66,.05);border:1px solid rgba(255,140,66,.15);margin-top:.1rem"></div>`;
+  }
+
+  if(p.type==='debt') return `<div class="fg3">
+    ${fi('bal','ยอดหนี้คงเหลือ','฿',10000)}${fi('intRate','ดอกเบี้ย %/ปี','',0.5)}${fi('moPay','จ่าย/เดือน','฿',500)}
+  </div><div class="ib" id="ib-${id}" style="background:rgba(240,82,76,.05);border:1px solid rgba(240,82,76,.15);margin-top:.1rem"></div>`;
+
+  if(p.type==='ul') return `<div class="fg3">
+    ${fi('mo','เบี้ย/เดือน','฿',500)}${fi('years','ระยะจ่าย (ปี)','',1)}${fi('ret','Return %/ปี','',0.25)}
+  </div>`;
+
+  if(p.type==='crypto') return `<div class="fg">
+    ${fi('btc','BTC จำนวน','',0.001)}${fi('btcP','BTC (USD)','$',1000)}
+    ${fi('eth','ETH จำนวน','',0.1)}${fi('ethP','ETH (USD)','$',100)}
+    ${fi('bnb','BNB จำนวน','',0.5)}${fi('bnbP','BNB (USD)','$',10)}
+    ${fi('sol','SOL จำนวน','',0.5)}${fi('solP','SOL (USD)','$',5)}
+    ${fi('fx','USD/THB','',0.1)}${fi('grow','คาดขึ้น %/ปี','',5)}
+  </div><div class="ib" style="background:rgba(247,147,26,.05);border:1px solid rgba(247,147,26,.2);margin-top:.1rem">⚠️ <b>ไม่นับในเป้าหลัก</b> — แสดงแยกเป็น upside ผันผวนสูงมาก</div>`;
+
+  return '<div style="color:var(--t2);font-size:.72rem;padding:.2rem">ประเภทไม่รู้จัก</div>';
+}
+
+// ═══════════════════════════════════════════════════════════
+// PANEL MUTATIONS
+// ═══════════════════════════════════════════════════════════
+function updateField(id, key, val){
+  const p = panels.find(x=>x.id===id);
+  if(!p) return;
+  p.fields[key] = parseFloat(val)||0;
+  scheduleSave();
+  rc();
+}
+function updatePanelMeta(id, key, val){
+  const p = panels.find(x=>x.id===id);
+  if(!p) return;
+  p[key] = val;
+  if(key==='color'){
+    // live-update color in header val
+    const el = document.getElementById('pv-'+id);
+    if(el) el.style.color = val;
+  }
+  scheduleSave();
+  if(key!=='color') rc();
+}
+function deletePanel(id){
+  if(!confirm('ลบหมวดนี้?')) return;
+  panels = panels.filter(p=>p.id!==id);
+  renderAll();
+  scheduleSave();
+  rc();
+}
+
+// ═══════════════════════════════════════════════════════════
+// DRAG & DROP reorder
+// ═══════════════════════════════════════════════════════════
+function dragStart(e,id){ dragSrc=id; e.dataTransfer.effectAllowed='move'; }
+function dragOver(e,id){
+  if(dragSrc===id) return;
+  const p = panels.find(x=>x.id===id);
+  if(p && p.type==='global') return;
+  e.preventDefault();
+  document.getElementById('pan-'+id)?.classList.add('drag-over');
+}
+function dragLeave(e,id){ document.getElementById('pan-'+id)?.classList.remove('drag-over'); }
+function dragDrop(e,id){
+  if(dragSrc===id) return;
+  const p = panels.find(x=>x.id===id);
+  if(p && p.type==='global') return;
+  e.preventDefault();
+  document.getElementById('pan-'+id)?.classList.remove('drag-over');
+  const fromIdx = panels.findIndex(x=>x.id===dragSrc);
+  const toIdx   = panels.findIndex(x=>x.id===id);
+  if(fromIdx<0||toIdx<0) return;
+  const [moved] = panels.splice(fromIdx,1);
+  panels.splice(toIdx,0,moved);
+  renderAll();
+  scheduleSave();
+  rc();
+}
+function attachDragEvents(){
+  // native dragend cleanup
+  document.querySelectorAll('[draggable="true"]').forEach(el=>{
+    el.addEventListener('dragend',()=>document.querySelectorAll('.drag-over').forEach(x=>x.classList.remove('drag-over')));
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+// ADD PANEL MODAL
+// ═══════════════════════════════════════════════════════════
+let modalType=null, modalStep=1;
+
+function openAddModal(){
+  modalType=null; modalStep=1;
+  document.getElementById('modal-title').textContent='เพิ่มหมวดใหม่';
+  showStep(1);
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal(){ document.getElementById('modal').classList.remove('open'); }
+
+function showStep(n){
+  modalStep=n;
+  document.getElementById('step-type').style.display=n===1?'':'none';
+  document.getElementById('step-tpl').style.display=n===2?'':'none';
+  document.getElementById('step-form').style.display=n===3?'':'none';
+  document.getElementById('btn-back').style.display=n>1?'':'none';
+  document.getElementById('btn-next').textContent=n===3?'✓ เพิ่มหมวด':'ถัดไป →';
+  if(n===2) buildTplGrid();
+}
+function selectType(t){
+  modalType=t;
+  document.querySelectorAll('.tpl-card[data-type]').forEach(c=>c.classList.remove('selected'));
+  document.querySelector(`.tpl-card[data-type="${t}"]`)?.classList.add('selected');
+}
+function buildTplGrid(){
+  document.getElementById('tpl-grid').innerHTML=(TEMPLATES[modalType]||[]).map(t=>
+    `<div class="tpl-card" data-tpl="${t.id}" onclick="pickTpl('${t.id}')">
+      <div class="tpl-icon">${t.icon}</div>
+      <div class="tpl-name">${t.name}</div>
+      <div class="tpl-desc">${t.desc}</div>
+    </div>`).join('');
+}
+function pickTpl(id){
+  document.querySelectorAll('#tpl-grid .tpl-card').forEach(c=>c.classList.remove('selected'));
+  document.querySelector(`[data-tpl="${id}"]`)?.classList.add('selected');
+  const tpl=(TEMPLATES[modalType]||[]).find(t=>t.id===id);
+  if(!tpl) return;
+  document.getElementById('f-icon').value = id==='blank'?'':tpl.icon;
+  document.getElementById('f-name').value = id==='blank'?'':tpl.name;
+  Object.keys(tpl.fields).forEach(k=>{const el=document.getElementById('ff-'+k);if(el) el.value=tpl.fields[k];});
+  showStep(3);
+}
+function modalNext(){
+  if(modalStep===1){if(!modalType){alert('กรุณาเลือกประเภท');return;}showStep(2);}
+  else if(modalStep===2) showStep(3);
+  else addPanel();
+}
+function modalBack(){ if(modalStep>1) showStep(modalStep-1); }
+
+function getFormFields(){
+  const out={};
+  ['bal','ret','mo','startAge','endAge','gross','cost','vac','saveAfterDebt','linkedDebtId','intRate','moPay'].forEach(k=>{
+    const el=document.getElementById('ff-'+k);
+    if(el) out[k]=parseFloat(el.value)||0;
+  });
+  return out;
+}
+
+function addPanel(){
+  const name=document.getElementById('f-name').value.trim();
+  const icon=document.getElementById('f-icon').value.trim()||'📌';
+  if(!name){alert('กรุณาใส่ชื่อหมวด');return;}
+  const color=PALETTE[(panels.length)%PALETTE.length];
+  const p={id:nextId++,type:modalType,icon,name,color,deletable:true,fields:getFormFields()};
+  panels.push(p);
+  closeModal();
+  renderAll();
+  scheduleSave();
+  rc();
+  // scroll to new panel
+  setTimeout(()=>document.getElementById('pan-'+p.id)?.scrollIntoView({behavior:'smooth',block:'center'}),100);
+}
+
+// ═══════════════════════════════════════════════════════════
+// SAVE / LOAD
+// ═══════════════════════════════════════════════════════════
+function scheduleSave(){ clearTimeout(saveTmr); saveTmr=setTimeout(saveData,900); }
+function saveData(){
+  localStorage.setItem(LS_KEY, JSON.stringify({panels,nextId}));
+  showToast('✅ บันทึกแล้ว');
+}
+function loadData(){
+  try{
+    const raw=localStorage.getItem(LS_KEY);
+    if(!raw) return false;
+    const d=JSON.parse(raw);
+    if(d.panels&&d.panels.length){ initPanels(d.panels); nextId=d.nextId||nextId; return true; }
+  }catch(e){}
+  return false;
+}
+function resetAll(){
+  if(!confirm('รีเซ็ตทุกอย่างกลับค่าเริ่มต้น?')) return;
+  localStorage.removeItem(LS_KEY);
+  location.reload();
+}
+function showToast(m){
+  const t=document.getElementById('toast');
+  t.textContent=m; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2000);
+}
+
+// ═══════════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════════
+function gf(type,key,dflt=0){ const p=panels.find(x=>x.type===type); return p?(p.fields[key]??dflt):dflt; }
+function g(key){ return gf('global',key,0); }
+
+// ═══════════════════════════════════════════════════════════
+// SIMULATE
+// ═══════════════════════════════════════════════════════════
+function sim(){
+  const age=g('age'), ret=g('ret'), life=g('life');
+  const Y=Math.max(1,ret-age);
+  const inf=g('inf')/100, pr=g('pr')/100;
+
+  // tracks per panel id
+  const tracks={};
+  panels.forEach(p=>{ if(p.type!=='global'&&p.type!=='crypto') tracks[p.id]=[]; });
+
+  // mutable state per panel
+  const state={};
+  panels.forEach(p=>{
+    const f=p.fields;
+    if(p.type==='pvd')     state[p.id]={bal:f.bal,sal:f.sal};
+    else if(p.type==='coop')    state[p.id]={bal:f.bal,sp5:0};
+    else if(p.type==='invest')  state[p.id]={bal:f.bal};
+    else if(p.type==='passive') state[p.id]={accum:0};
+    else if(p.type==='debt')    state[p.id]={bal:f.bal};
+    else if(p.type==='ul')      state[p.id]={bal:0};
+  });
+
+  const events=[];
+  // track coop cap age
+  const coopPanel=panels.find(p=>p.type==='coop');
+
+  for(let y=0;y<Y;y++){
+    const curAge=age+y;
+
+    panels.forEach(p=>{
+      if(p.type==='global'||p.type==='crypto') return;
+      const f=p.fields, s=state[p.id];
+
+      if(p.type==='pvd'){
+        s.bal=s.bal*(1+f.ret/100)+s.sal*(f.ee/100+f.er/100)*12;
+        s.sal=Math.min(s.sal*(1+f.salGrow/100),f.salCap);
+        tracks[p.id].push(s.bal);
+      }
+      else if(p.type==='coop'){
+        const mo=(curAge<40?f.mo40u:f.mo40p)*12;
+        s.bal=s.bal*(1+f.ret/100);
+        let ovf=0;
+        if(s.bal<f.cap){ const room=f.cap-s.bal; const c=Math.min(mo,room); ovf=mo-c; s.bal=Math.min(s.bal+c,f.cap); }
+        else{ if(!s.capAge){ s.capAge=curAge; events.push({age:curAge,c:p.color,t:`อายุ ${curAge} — ${p.icon} ${p.name} เต็ม cap → S&P 500 Overflow`}); } s.bal=f.cap; ovf=mo; }
+        s.sp5=s.sp5*(1+f.sp5ret/100)+ovf;
+        tracks[p.id].push(s.bal+s.sp5);
+      }
+      else if(p.type==='invest'){
+        const startA=f.startAge||age, endA=f.endAge||ret;
+        const contrib=(curAge>=startA&&curAge<endA)?(f.mo||0)*12:0;
+        s.bal=s.bal*(1+f.ret/100)+contrib;
+        tracks[p.id].push(s.bal);
+      }
+      else if(p.type==='passive'){
+        const net=Math.max(0,(f.gross||0)*(1-(f.vac||0)/100)-(f.cost||0))*12;
+        // check if linked debt is cleared
+        let useNet=net;
+        if(f.linkedDebtId){
+          const ds=state[f.linkedDebtId];
+          if(ds&&ds.bal>0) useNet=0; // debt still running, don't accum separately
+          else if(f.saveAfterDebt) s.accum+=net;
+        } else {
+          s.accum+=net;
+        }
+        tracks[p.id].push(s.accum);
+      }
+      else if(p.type==='debt'){
+        const intr=s.bal*f.intRate/100;
+        const princ=Math.min(s.bal,Math.max(0,f.moPay*12-intr));
+        if(s.bal>0&&s.bal-princ<=0&&!s.clearAge){
+          s.clearAge=curAge+1;
+          events.push({age:curAge+1,c:p.color,t:`อายุ ${curAge+1} — ${p.icon} ${p.name} หมด 🎉`});
+        }
+        s.bal=Math.max(0,s.bal-princ);
+        tracks[p.id].push(-s.bal); // negative = liability
+      }
+      else if(p.type==='ul'){
+        if(y<f.years) s.bal=(s.bal+f.mo*12)*(1+f.ret/100);
+        else s.bal=s.bal*(1+f.ret/100);
+        if(y===f.years-1) events.push({age:curAge+1,c:p.color,t:`อายุ ${curAge+1} — ${p.icon} ${p.name} หยุดจ่ายเบี้ย`});
+        tracks[p.id].push(s.bal);
+      }
+    });
+  }
+
+  // Final values
+  const finalVals={};
+  panels.forEach(p=>{
+    if(p.type==='global'||p.type==='crypto') return;
+    const arr=tracks[p.id];
+    finalVals[p.id]=arr&&arr.length?arr[arr.length-1]:0;
+  });
+
+  const grandTotal=Object.values(finalVals).reduce((s,v)=>s+v,0);
+
+  // Target
+  const expAtRet=g('exp')*12*Math.pow(1+inf,Y);
+  const rr=Math.max(0.001,pr-inf);
+  const target=expAtRet*(1-Math.pow(1+rr,-(life-ret)))/rr;
+
+  // Crypto
+  const cp=panels.find(p=>p.type==='crypto');
+  const cf=cp?cp.fields:{};
+  const crNow=((cf.btc||0)*(cf.btcP||0)+(cf.eth||0)*(cf.ethP||0)+(cf.bnb||0)*(cf.bnbP||0)+(cf.sol||0)*(cf.solP||0))*(cf.fx||1);
+  const crFut=crNow*Math.pow(1+(cf.grow||0)/100,Y);
+
+  // Total track
+  const totalTrack=Array.from({length:Y},(_,i)=>{
+    return panels.filter(p=>p.type!=='global'&&p.type!=='crypto').reduce((s,p)=>{
+      return s+(tracks[p.id]?.[i]||0);
+    },0);
+  });
+
+  return {finalVals,grandTotal,target,expAtRet,tracks,totalTrack,events,Y,crNow,crFut,state};
+}
+
+// ═══════════════════════════════════════════════════════════
+// FORMAT
+// ═══════════════════════════════════════════════════════════
+const fmtM=n=>{const s=n<0?'-':'';const a=Math.abs(n);return s+'฿'+(a>=1e6?(a/1e6).toFixed(2)+'M':Math.round(a).toLocaleString('th-TH'));};
+const fmtS=n=>{const a=Math.abs(n);const s=n<0?'-':'';if(a>=1e6)return s+'฿'+(a/1e6).toFixed(1)+'M';if(a>=1e3)return s+'฿'+(a/1e3).toFixed(0)+'K';return s+'฿'+Math.round(a);};
+
+function survAge(grandTotal,expAtRet){
+  let b=grandTotal,exp=expAtRet;
+  const pr=g('pr')/100,inf=g('inf')/100;
+  for(let y=0;y<=70;y++){if(b<=0)return g('ret')+y;b=b*(1+pr)-exp;exp*=(1+inf);}
+  return '100+';
+}
+
+// ═══════════════════════════════════════════════════════════
+// RENDER RESULTS
+// ═══════════════════════════════════════════════════════════
+function rc(){
+  const r=sim();
+  const gap=r.grandTotal-r.target;
+  const age=g('age'),ret=g('ret'),life=g('life');
+
+  // SUMMARY
+  document.getElementById('SUM').innerHTML=`
+    <div class="sc"><div class="stop" style="background:var(--accent)"></div><div class="sl">พอร์ตรวม ณ เกษียณ</div><div class="sv" style="color:var(--accent)">${fmtM(r.grandTotal)}</div><div class="sn">${r.Y} ปีจากนี้</div></div>
+    <div class="sc"><div class="stop" style="background:${gap>=0?'var(--green)':'var(--red)'}"></div><div class="sl">${gap>=0?'เกินเป้า':'ขาดเป้า'}</div><div class="sv" style="color:${gap>=0?'var(--green)':'var(--red)'}">${gap>=0?'+':''}${fmtM(gap)}</div><div class="sn">${gap>=0?'✅ ผ่าน':'⚠️ ปรับแผน'}</div></div>
+    <div class="sc"><div class="stop" style="background:var(--t3)"></div><div class="sl">เป้าที่ต้องการ</div><div class="sv" style="color:var(--t2)">${fmtM(r.target)}</div><div class="sn">อายุขัย ${life}</div></div>
+    <div class="sc"><div class="stop" style="background:var(--yellow)"></div><div class="sl">ค่าใช้จ่าย/เดือน ณ เกษียณ</div><div class="sv" style="color:var(--yellow)">${fmtS(r.expAtRet/12)}</div><div class="sn">เงินเฟ้อ ${g('inf')}%</div></div>
+    <div class="sc"><div class="stop" style="background:var(--purple)"></div><div class="sl">เงินใช้ได้ถึงอายุ</div><div class="sv" style="color:var(--purple)">${survAge(r.grandTotal,r.expAtRet)} ปี</div><div class="sn">post-ret ${g('pr')}%</div></div>
+    <div class="sc"><div class="stop" style="background:var(--crypto)"></div><div class="sl">คริปโต (wildcard)</div><div class="sv" style="color:var(--crypto)">${fmtS(r.crNow)}</div><div class="sn">ไม่นับในเป้า</div></div>
+  `;
+
+  // PANEL HEADER VALUES + infoboxes
+  panels.forEach(p=>{
+    const el=document.getElementById('pv-'+p.id);
+    if(!el) return;
+    const v=r.finalVals[p.id];
+    if(v===undefined){el.textContent='';return;}
+    if(p.type==='debt'){
+      el.textContent=v<0?`เหลือ ${fmtM(-v)}`:'✅ หมด';
+      el.style.color=v<0?'var(--red)':'var(--green)';
+    } else if(p.type==='passive'){
+      const netMo=Math.max(0,(p.fields.gross||0)*(1-(p.fields.vac||0)/100)-(p.fields.cost||0));
+      el.textContent=`฿${Math.round(netMo).toLocaleString()}/เดือน`;
+    } else {
+      el.textContent=fmtM(v);
+    }
+
+    // infoboxes
+    const ib=document.getElementById('ib-'+p.id);
+    if(ib){
+      if(p.type==='coop'){
+        const s=r.state[p.id];
+        ib.innerHTML=s?.capAge
+          ?`🔀 cap ฿${(p.fields.cap/1e6).toFixed(1)}M อายุ <b>${s.capAge} ปี</b> → overflow → S&P 500 รวม <b>${fmtM(s.sp5)}</b>`
+          :'ยังไม่ถึง cap';
+      } else if(p.type==='passive'){
+        const netMo=Math.max(0,(p.fields.gross||0)*(1-(p.fields.vac||0)/100)-(p.fields.cost||0));
+        ib.innerHTML=`สุทธิ <b>฿${Math.round(netMo).toLocaleString()}/เดือน</b> · ปีละ <b>฿${Math.round(netMo*12).toLocaleString()}</b>`;
+      } else if(p.type==='debt'){
+        const s=r.state[p.id];
+        ib.innerHTML=s?.clearAge?`✅ หมดอายุ <b>${s.clearAge} ปี</b>`:
+          (v===0?'✅ หมดแล้ว':`⏳ คงเหลือ <b>${fmtM(-v)}</b> ณ เกษียณ`);
+      }
+    }
+  });
+
+  // WATERFALL
+  const assetPanels=panels.filter(p=>p.type!=='global'&&p.type!=='crypto');
+  const maxV=Math.max(1,r.grandTotal);
+  document.getElementById('WF').innerHTML=assetPanels.map(p=>{
+    const v=r.finalVals[p.id]||0;
+    const isDebt=p.type==='debt';
+    const absV=Math.abs(v);
+    const pct=Math.min(100,absV/maxV*100);
+    return `<div class="wr">
+      <div class="wn">${p.icon} ${p.name}</div>
+      <div class="wt"><div class="wb" style="width:${pct}%;background:${isDebt?'var(--red)':p.color}">${pct>16?`<span>${(absV/maxV*100).toFixed(1)}%</span>`:''}</div></div>
+      <div class="wv" style="color:${isDebt?'var(--red)':p.color}">${isDebt?'-':''}${fmtS(absV)}</div>
+    </div>`;
+  }).join('')+`<hr class="wdiv"><div class="wr">
+    <div class="wn" style="color:var(--text);font-weight:700">รวมทั้งหมด</div>
+    <div class="wt"><div class="wb" style="width:100%;background:rgba(61,126,255,.1);border:1px solid rgba(61,126,255,.3)"><span style="color:var(--accent)">${fmtM(r.grandTotal)}</span></div></div>
+    <div class="wv" style="color:var(--accent)">${fmtS(r.grandTotal)}</div>
+  </div>`;
+
+  // GAP
+  const tPct=Math.min(95,r.target/Math.max(r.grandTotal,r.target)*100);
+  const totPct=Math.min(95,r.grandTotal/Math.max(r.grandTotal,r.target)*100);
+  document.getElementById('GV').innerHTML=`
+    <div class="glbl">พอร์ตจริง vs เป้าหมาย</div>
+    <div class="gtrack"><div class="gfill" style="width:${totPct}%;background:${gap>=0?'rgba(31,217,140,.13)':'rgba(240,82,76,.13)'};border:1px solid ${gap>=0?'rgba(31,217,140,.3)':'rgba(240,82,76,.3)'}"><span style="color:${gap>=0?'var(--green)':'var(--red)'}">${fmtM(r.grandTotal)}</span></div><div class="gtl" style="left:${tPct}%"></div></div>
+    <div class="gnums"><span>฿0</span><span>เป้า ${fmtM(r.target)}</span><span>${gap>=0?`<span class="badge bg-b">+${fmtM(gap)}</span>`:`<span class="badge br-b">−${fmtM(-gap)}</span>`}</span></div>
+    ${r.crNow>0?`<div style="margin-top:.55rem;padding:.42rem .65rem;background:rgba(247,147,26,.06);border:1px solid rgba(247,147,26,.18);border-radius:6px;font-size:.67rem;color:var(--t2)">₿ รวมคริปโต: <b style="color:var(--crypto)">${fmtM(r.grandTotal+r.crNow)}</b>${g('grow')!==0?` · ณ เกษียณ <b style="color:var(--crypto)">${fmtM(r.grandTotal+r.crFut)}</b>`:''}</div>`:''}
+  `;
+
+  // CRYPTO WFALL
+  const cp=panels.find(p=>p.type==='crypto');
+  const cf=cp?cp.fields:{};
+  const coins=[
+    {n:'₿ Bitcoin',v:(cf.btc||0)*(cf.btcP||0)*(cf.fx||1)},
+    {n:'Ξ Ethereum',v:(cf.eth||0)*(cf.ethP||0)*(cf.fx||1)},
+    {n:'⬡ BNB',v:(cf.bnb||0)*(cf.bnbP||0)*(cf.fx||1)},
+    {n:'◎ Solana',v:(cf.sol||0)*(cf.solP||0)*(cf.fx||1)},
+  ].filter(c=>c.v>1);
+  document.getElementById('CWF').innerHTML=coins.length===0
+    ?'<div style="padding:.65rem 1rem;font-size:.72rem;color:var(--t2)">ใส่จำนวนและราคาคริปโตด้านซ้าย</div>'
+    :coins.map(c=>{const pct=Math.min(100,c.v/r.crNow*100);return `<div class="wr"><div class="wn">${c.n}</div><div class="wt"><div class="wb" style="width:${pct}%;background:var(--crypto)">${pct>16?`<span>${pct.toFixed(1)}%</span>`:''}</div></div><div class="wv" style="color:var(--crypto)">${fmtS(c.v)}</div></div>`;}).join('')+
+      `<hr class="wdiv"><div class="wr"><div class="wn" style="color:var(--crypto);font-weight:700">รวมคริปโต</div><div class="wt"><div class="wb" style="width:100%;background:rgba(247,147,26,.15);border:1px solid rgba(247,147,26,.3)"><span style="color:var(--crypto)">${fmtM(r.crNow)}</span></div></div><div class="wv" style="color:var(--crypto)">${fmtS(r.crNow)}</div></div>`+
+      ((cf.grow||0)!==0?`<div style="font-size:.66rem;color:var(--t2);padding:.3rem 0 0">ณ เกษียณ: <b style="color:var(--crypto)">${fmtM(r.crFut)}</b></div>`:'');
+
+  // CHART
+  const ages=Array.from({length:r.Y},(_,i)=>age+i+1);
+  const chartPanels=panels.filter(p=>p.type!=='global'&&p.type!=='crypto'&&p.type!=='debt');
+  const DS=[
+    ...chartPanels.map(p=>({l:p.name,d:r.tracks[p.id]||[],c:p.color,w:1.5})),
+    {l:'รวม',d:r.totalTrack,c:'#dde8f5',w:2.5},
+  ];
+  if(CI) CI.destroy();
+  CI=new Chart(document.getElementById('CH').getContext('2d'),{
+    type:'line',data:{labels:ages,datasets:DS.map(d=>({label:d.l,data:d.d,borderColor:d.c,borderWidth:d.w,pointRadius:0,tension:0.4,fill:false}))},
+    options:{responsive:true,interaction:{mode:'index',intersect:false},
+      plugins:{legend:{display:false},tooltip:{backgroundColor:'#0d1018',borderColor:'#141c28',borderWidth:1,titleColor:'#dde8f5',bodyColor:'#5a7899',
+        callbacks:{title:i=>`อายุ ${i[0].label} ปี`,label:i=>` ${i.dataset.label}: ${(i.raw/1e6).toFixed(2)}M ฿`}}},
+      scales:{
+        x:{grid:{color:'rgba(20,28,40,.95)'},ticks:{color:'#253545',font:{family:'JetBrains Mono',size:10},callback:(v,i)=>ages[i]%5===0?ages[i]+'ปี':''}},
+        y:{grid:{color:'rgba(20,28,40,.95)'},ticks:{color:'#253545',font:{family:'JetBrains Mono',size:10},callback:v=>v>=1e6?(v/1e6).toFixed(0)+'M':''}}
+      }
+    }
+  });
+  document.getElementById('CL').innerHTML=DS.map(d=>`<div class="li"><div class="ld" style="background:${d.c}"></div>${d.l}</div>`).join('');
+
+  // TIMELINE
+  const evs=[...r.events];
+  evs.push({age:ret,c:'#dde8f5',t:`อายุ ${ret} — <b>เกษียณ 🎯</b> พอร์ต <b>${fmtM(r.grandTotal)}</b> · ถึงอายุ <b>${survAge(r.grandTotal,r.expAtRet)} ปี</b>`});
+  evs.sort((a,b)=>a.age-b.age);
+  document.getElementById('TL').innerHTML=evs.map(e=>`<div class="ti"><div class="td" style="background:${e.c}"></div><div class="tt">${e.t}</div></div>`).join('');
+}
+
+// ═══════════════════════════════════════════════════════════
+// PDF
+// ═══════════════════════════════════════════════════════════
+function exportPDF(){
+  const r=sim();
+  const ts=new Date().toLocaleDateString('th-TH',{year:'numeric',month:'long',day:'numeric'});
+  const assetRows=panels.filter(p=>p.type!=='global'&&p.type!=='crypto').map(p=>{
+    const v=r.finalVals[p.id]||0;
+    return `<tr><td>${p.icon} ${p.name}</td><td>${fmtM(v)}</td><td>${(Math.abs(v)/Math.max(1,r.grandTotal)*100).toFixed(1)}%</td></tr>`;
+  }).join('');
+  const w=window.open('','_blank','width=900,height=700');
+  w.document.write(`<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><title>แผนเกษียณ ${ts}</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:'Sora',sans-serif;background:#fff;color:#111;padding:2rem;font-size:13px}
+h1{font-size:1.3rem;font-weight:700;margin-bottom:.2rem}.sub{font-size:.72rem;color:#666;margin-bottom:1.5rem;font-family:'JetBrains Mono',monospace}
+.g6{display:grid;grid-template-columns:repeat(6,1fr);gap:.5rem;margin-bottom:1.2rem}
+.card{border:1px solid #e0e0e0;border-radius:7px;padding:.65rem .8rem;background:#fafafa}
+.cl{font-size:.55rem;text-transform:uppercase;letter-spacing:.1em;color:#999;margin-bottom:.2rem}
+.cv{font-family:'JetBrains Mono',monospace;font-size:.95rem;font-weight:700}.cn{font-size:.6rem;color:#888;margin-top:.1rem}
+.sec{margin-bottom:1.2rem}.sec h2{font-size:.7rem;text-transform:uppercase;letter-spacing:.09em;color:#888;font-weight:600;margin-bottom:.6rem;padding-bottom:.3rem;border-bottom:1px solid #eee}
+table{width:100%;border-collapse:collapse;font-family:'JetBrains Mono',monospace;font-size:.78rem}
+th{text-align:left;padding:.35rem .6rem;background:#f5f5f5;border:1px solid #e8e8e8;font-weight:600;font-size:.65rem;text-transform:uppercase;color:#666}
+td{padding:.35rem .6rem;border:1px solid #eee}td:last-child{text-align:right;font-weight:600}
+.footer{margin-top:2rem;padding-top:.8rem;border-top:1px solid #eee;font-size:.65rem;color:#aaa;text-align:center}
+@media print{body{padding:.75rem}@page{margin:1.5cm}}</style></head><body>
+<h1>แผนเกษียณ</h1><div class="sub">สร้างเมื่อ ${ts} · อายุ ${g('age')} → เกษียณ ${g('ret')} ปี · อายุขัย ${g('life')} ปี</div>
+<div class="g6">
+  <div class="card"><div class="cl">พอร์ตรวม</div><div class="cv" style="color:#3d7eff">${fmtM(r.grandTotal)}</div></div>
+  <div class="card"><div class="cl">${r.grandTotal>=r.target?'เกินเป้า':'ขาดเป้า'}</div><div class="cv" style="color:${r.grandTotal>=r.target?'#1fd98c':'#f0524c'}">${r.grandTotal>=r.target?'+':''}${fmtM(r.grandTotal-r.target)}</div></div>
+  <div class="card"><div class="cl">เป้าหมาย</div><div class="cv" style="color:#888">${fmtM(r.target)}</div></div>
+  <div class="card"><div class="cl">ค่าใช้จ่าย/เดือน ณ เกษียณ</div><div class="cv" style="color:#c8a800">${fmtS(r.expAtRet/12)}</div></div>
+  <div class="card"><div class="cl">เงินใช้ถึงอายุ</div><div class="cv" style="color:#9d78f8">${survAge(r.grandTotal,r.expAtRet)} ปี</div></div>
+  <div class="card"><div class="cl">คริปโต</div><div class="cv" style="color:#f7931a">${fmtS(r.crNow)}</div><div class="cn">ไม่นับในเป้า</div></div>
+</div>
+<div class="sec"><h2>พอร์ตแยกหมวด ณ เกษียณ</h2>
+<table><tr><th>หมวด</th><th>มูลค่า ณ เกษียณ</th><th>สัดส่วน</th></tr>
+${assetRows}
+<tr style="background:#f8f8f8;font-weight:700"><td><b>รวม</b></td><td><b>${fmtM(r.grandTotal)}</b></td><td><b>100%</b></td></tr>
+</table></div>
+<div class="footer">สร้างด้วย แผนเกษียณ Interactive · ${ts} · ตัวเลขเป็นการประมาณการ ไม่ใช่คำแนะนำการเงิน</div>
+</body></html>`);
+  w.document.close();
+  setTimeout(()=>{w.focus();w.print();},600);
+}
+
+// ═══════════════════════════════════════════════════════════
+// BOOT
+// ═══════════════════════════════════════════════════════════
+const _s=document.createElement('script');
+_s.src='https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js';
+_s.onload=()=>{
+  const loaded=loadData();
+  if(!loaded) initPanels(null);
+  renderAll();
+  rc();
+};
+document.head.appendChild(_s);
+</script>
+</body>
+</html>
